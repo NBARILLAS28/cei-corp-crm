@@ -578,6 +578,27 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--gold);cursor:poin
 .login-foot{text-align:center;font-size:11px;color:rgba(255,255,255,.3);margin-top:18px;}
 .pc-logo{height:84px;width:auto;max-width:100%;background:#fff;border-radius:10px;padding:4px 10px;display:block;}
 .tb-plogo{height:34px;width:auto;background:#fff;border-radius:6px;padding:1px 6px;vertical-align:middle;display:block;}
+
+/* ── Tour y lotes ── */
+.tour-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px;}
+.tour-h{font-size:20px;color:#fff;} .tour-sub{font-size:13px;color:var(--sub);margin-top:4px;}
+.tour-btns{display:flex;gap:8px;flex-wrap:wrap;} .tour-btns a{text-decoration:none;display:inline-flex;align-items:center;}
+#tour-frame-wrap{margin-bottom:14px;border:1px solid var(--brd);border-radius:10px;overflow:hidden;background:#000;}
+#tour-frame{width:100%;height:560px;border:0;display:block;}
+.tour-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;}
+.tour-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+.tour-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:14px;align-items:start;}
+#tour-map svg{width:100%;height:auto;display:block;background:#0a140d;border-radius:8px;}
+.tl-lote{cursor:pointer;transition:opacity .15s;} .tl-lote:hover polygon{stroke:#fff;stroke-width:1.2;}
+.tour-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--sub);}
+.tour-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;}
+.tour-tablewrap{max-height:640px;overflow:auto;}
+.tl-badge{display:inline-block;border:1px solid;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;text-transform:capitalize;}
+.tour-bulk{margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.08);}
+.tour-bulk-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.tour-info{font-size:13px;color:var(--sub);margin-bottom:12px;}
+#tour-tabla tbody tr:hover{background:rgba(200,150,12,.07);}
+@media(max-width:900px){.tour-grid{grid-template-columns:1fr;}.tour-kpis{grid-template-columns:repeat(2,1fr);}#tour-frame{height:420px;}}
 </style>
 </head>
 <body>
@@ -742,12 +763,40 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--gold);cursor:poin
       <button class="tab-btn" onclick="showView('prospectos')">&#128101; Prospectos</button>
       <button class="tab-btn" onclick="showView('seguimientos')">&#128222; Seguimientos</button>
       <button class="tab-btn" onclick="showView('llamar')">&#128293; Llamar hoy</button>
+      <button class="tab-btn" id="tab-tour" style="display:none" onclick="showView('tour')">&#127967; Tour y lotes</button>
       <button class="tab-btn tab-admin" id="tab-usuarios" style="display:none" onclick="showView('usuarios')">&#9881; Usuarios</button>
       <button class="tab-btn tab-admin" id="tab-proyectos-admin" style="display:none" onclick="showView('proyectos-admin')">&#127968; Proyectos</button>
     </nav>
   </div>
 
   <div class="main">
+    <!-- TOUR Y LOTES -->
+    <div class="view" id="view-tour">
+      <div class="tour-head">
+        <div><h2 class="tour-h">Tour Virtual y disponibilidad de lotes</h2>
+        <div class="tour-sub">Altos de Buena Vista &middot; 56 lotes. Toque un lote del plano para ver o editar su estado.</div></div>
+        <div class="tour-btns">
+          <a class="btn btn-gold" href="https://nbarillas28.github.io/altosbv-virtual/" target="_blank" rel="noopener">&#127967; Abrir Tour 3D</a>
+          <button class="btn btn-outline" onclick="toggleTourFrame()" id="btn-tour-frame">&#9654; Ver aqu&iacute;</button>
+        </div>
+      </div>
+      <div id="tour-frame-wrap" style="display:none"><iframe id="tour-frame" title="Tour Virtual" loading="lazy" allowfullscreen></iframe></div>
+      <div class="tour-kpis" id="tour-kpis"></div>
+      <div class="tour-chips" id="tour-chips"></div>
+      <div class="tour-grid">
+        <div class="dv-card tour-mapcard"><h3>&#9670; Plano de lotes</h3><div id="tour-map"></div>
+          <div class="tour-leg"><span><i style="background:#2f9e62"></i>Disponible</span><span><i style="background:#e0a03a"></i>Apartado</span><span><i style="background:#c4513f"></i>Vendido</span></div></div>
+        <div class="dv-card"><h3>&#9670; Lotes</h3>
+          <div id="tour-bulk" class="tour-bulk" style="display:none">
+            <div class="dv-lab">Cambiar varios lotes a la vez (ej. 1-4, 7, 20-24)</div>
+            <div class="tour-bulk-row"><input id="bulk-rng" class="dv-in" placeholder="1-4,7,20-24" style="flex:1;min-width:120px">
+              <select id="bulk-est" class="dv-in"><option value="disponible">Disponible</option><option value="apartado">Apartado</option><option value="vendido">Vendido</option></select>
+              <input id="bulk-precio" class="dv-in" type="number" min="0" step="1000" placeholder="Precio (opcional)" style="width:150px">
+              <button class="btn btn-gold btn-sm" onclick="tourBulk()">Aplicar</button></div></div>
+          <div class="tour-tablewrap"><table class="rt" id="tour-tabla"></table></div></div>
+      </div>
+    </div>
+
     <!-- DASHBOARD ANALÍTICO -->
     <div class="view active" id="view-dashboard">
 
@@ -970,6 +1019,25 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--gold);cursor:poin
 </div>
 
 <!-- MODAL USUARIO -->
+<div class="modal-overlay" id="modal-lote">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><h2 id="lote-title">Lote</h2><button class="modal-close" onclick="cerrarLote()">&#10005;</button></div>
+    <div class="modal-body">
+      <div id="lote-info" class="tour-info"></div>
+      <div class="form-row">
+        <div class="field"><label>Estado</label><select id="lt-estado"><option value="disponible">Disponible</option><option value="apartado">Apartado</option><option value="vendido">Vendido</option></select></div>
+        <div class="field"><label>Precio (Q)</label><input type="number" id="lt-precio" min="0" step="1000"></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Frente (m)</label><input type="number" id="lt-frente" min="0" step="0.1"></div>
+        <div class="field"><label>Fondo (m)</label><input type="number" id="lt-fondo" min="0" step="0.1"></div>
+      </div>
+      <div class="form-row"><div class="field"><label>Prospecto / comprador</label><input id="lt-prosp" list="lt-prosp-list" placeholder="Escriba nombre o tel&eacute;fono..." autocomplete="off"><datalist id="lt-prosp-list"></datalist></div></div>
+      <div class="form-row"><div class="field"><label>Nota</label><textarea id="lt-nota" rows="2"></textarea></div></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="cerrarLote()">Cancelar</button><button class="btn btn-gold" id="lt-guardar" onclick="guardarLote()">Guardar</button></div>
+  </div>
+</div>
 <div class="modal-overlay" id="modal-usuario">
   <div class="modal">
     <div class="modal-header">
@@ -1315,6 +1383,7 @@ async function entrarProyecto(id){
   document.getElementById('app').style.display='block';
   {const _l=logoProy(proyectoActual,'tb-plogo');const _e=document.getElementById('tb-emoji');if(_l)_e.innerHTML=_l;else _e.textContent=proyectoActual.emoji||'🏡';}
   document.getElementById('tb-pnombre').textContent=proyectoActual.nombre;
+  document.getElementById('tab-tour').style.display=/buena\s?vista/i.test(proyectoActual.nombre||'')?'':'none';
   document.getElementById('tb-avatar').textContent=perfil.nombre[0].toUpperCase();
   document.getElementById('tb-nombre').textContent=perfil.nombre;
   document.getElementById('tb-rol').textContent=perfil.rol.charAt(0).toUpperCase()+perfil.rol.slice(1);
@@ -2307,16 +2376,111 @@ function cargarLibs(){
   });
 }
 
+
+// ── TOUR Y LOTES ─────────────────────────────────────────────────
+const TOUR_GEO={"per":[[311.0,94.0],[311.0,465.1],[267.2,463.8],[263.0,777.4],[105.4,750.8],[96.1,182.0],[201.7,185.2],[211.9,82.6]],"lots":{"1":[[268,136.8],[305,136.8],[305,155.6],[268,155.6]],"2":[[268,155.6],[305,155.6],[305,173.7],[268,173.7]],"3":[[268,173.7],[305,173.7],[305,191.4],[268,191.4]],"4":[[268,191.4],[305,191.4],[305,209.6],[268,209.6]],"5":[[268,209.6],[305,209.6],[305,228.3],[268,228.3]],"6":[[268,228.3],[305,228.3],[305,246.7],[268,246.7]],"7":[[268,246.7],[305,246.7],[305,264.8],[268,264.8]],"8":[[268,264.8],[305,264.8],[305,282.9],[268,282.9]],"9":[[268,282.9],[305,282.9],[305,301.7],[268,301.7]],"10":[[268,301.7],[305,301.7],[305,320.6],[268,320.6]],"11":[[268,320.6],[305,320.6],[305,338.7],[268,338.7]],"12":[[268,338.7],[305,338.7],[305,356.8],[268,356.8]],"13":[[268,356.8],[305,356.8],[305,375.0],[268,375.0]],"14":[[268,375.0],[305,375.0],[305,393.1],[268,393.1]],"15":[[268,393.1],[305,393.1],[305,411.2],[268,411.2]],"16":[[215.9,138.1],[248.5,138.1],[248.5,157.0],[215.9,157.0]],"17":[[214.3,157.0],[248.5,157.0],[248.5,175.5],[214.3,175.5]],"18":[[212.8,175.5],[248.5,175.5],[248.5,193.6],[212.8,193.6]],"19":[[211.5,193.6],[248.5,193.6],[248.5,211.5],[211.5,211.5]],"20":[[211.5,231.5],[248.5,231.5],[248.5,249.6],[211.5,249.6]],"21":[[211.5,249.6],[248.5,249.6],[248.5,268.0],[211.5,268.0]],"22":[[211.5,268.0],[248.5,268.0],[248.5,286.4],[211.5,286.4]],"23":[[211.5,286.4],[248.5,286.4],[248.5,304.5],[211.5,304.5]],"24":[[211.5,319.8],[248.5,319.8],[248.5,335.9],[211.5,335.9]],"25":[[211.5,335.9],[248.5,335.9],[248.5,351.9],[211.5,351.9]],"26":[[211.5,351.9],[248.5,351.9],[248.5,367.7],[211.5,367.7]],"27":[[211.5,367.7],[248.5,367.7],[248.5,383.5],[211.5,383.5]],"28":[[174.5,233.0],[211.5,233.0],[211.5,250.1],[174.5,250.1]],"29":[[174.5,250.1],[211.5,250.1],[211.5,268.2],[174.5,268.2]],"30":[[174.5,268.2],[211.5,268.2],[211.5,286.6],[174.5,286.6]],"31":[[174.5,286.6],[211.5,286.6],[211.5,304.4],[174.5,304.4]],"32":[[174.5,319.9],[211.5,319.9],[211.5,336.1],[174.5,336.1]],"33":[[174.5,336.1],[211.5,336.1],[211.5,352.2],[174.5,352.2]],"34":[[174.5,352.2],[211.5,352.2],[211.5,367.9],[174.5,367.9]],"35":[[174.5,367.9],[211.5,367.9],[211.5,383.4],[174.5,383.4]],"36":[[164.5,407.1],[259.5,407.1],[259.5,430.7],[164.5,430.7]],"37":[[164.5,430.7],[259.5,430.7],[259.5,454.5],[164.5,454.5]],"38":[[164.5,454.5],[259.5,454.5],[259.5,477.9],[164.5,477.9]],"39":[[164.5,477.9],[259.5,477.9],[259.5,500.9],[164.5,500.9]],"40":[[211.5,520.4],[248.5,520.4],[248.5,538.2],[211.5,538.2]],"41":[[211.5,538.2],[248.5,538.2],[248.5,556.2],[211.5,556.2]],"42":[[211.5,556.2],[248.5,556.2],[248.5,574.5],[211.5,574.5]],"43":[[174.5,520.7],[211.5,520.7],[211.5,538.3],[174.5,538.3]],"44":[[174.5,538.3],[211.5,538.3],[211.5,556.1],[174.5,556.1]],"45":[[174.5,556.1],[211.5,556.1],[211.5,574.3],[174.5,574.3]],"46":[[127.0,211.9],[164.0,211.9],[164.0,229.7],[127.0,229.7]],"47":[[127.0,229.7],[164.0,229.7],[164.0,247.8],[127.0,247.8]],"48":[[127.4,247.8],[164.0,247.8],[164.0,266.2],[127.4,266.2]],"49":[[128.1,266.2],[164.0,266.2],[164.0,284.3],[128.1,284.3]],"50":[[128.7,284.3],[164.0,284.3],[164.0,302.5],[128.7,302.5]],"51":[[129.4,302.5],[164.0,302.5],[164.0,320.6],[129.4,320.6]],"52":[[130.0,320.6],[164.0,320.6],[164.0,338.8],[130.0,338.8]],"53":[[130.7,338.8],[164.0,338.8],[164.0,356.9],[130.7,356.9]],"54":[[131.4,356.9],[164.0,356.9],[164.0,375.0],[131.4,375.0]],"55":[[132.0,375.0],[164.0,375.0],[164.0,393.1],[132.0,393.1]],"56":[[132.7,393.1],[164.0,393.1],[164.0,411.1],[132.7,411.1]]}};
+const TOUR_URL='https://nbarillas28.github.io/altosbv-virtual/';
+const TOUR_COL={disponible:'#2f9e62',apartado:'#e0a03a',vendido:'#c4513f'};
+let tourLotes=[],tourFiltro='todos',loteSel=null;
+function tkpi(l,v,sub,col){return '<div class="stat-card" style="--kc:'+col+'"><div class="sv" style="color:'+col+'">'+v+'</div><div class="sl">'+l+'</div><div class="ss">'+sub+'</div></div>';}
+function tcompacto(n){if(n>=1e6)return 'Q '+(Math.round(n/1e5)/10).toLocaleString('es-GT')+' M';if(n>=1e3)return 'Q '+Math.round(n/1e3)+' mil';return 'Q '+n;}
+const puedeEditarTour=()=>perfil&&(perfil.rol==='admin'||perfil.rol==='superadmin');
+function toggleTourFrame(){
+  const w=document.getElementById('tour-frame-wrap'),f=document.getElementById('tour-frame'),b=document.getElementById('btn-tour-frame');
+  const abrir=w.style.display==='none';
+  if(abrir&&!f.src)f.src=TOUR_URL;
+  w.style.display=abrir?'block':'none';b.innerHTML=abrir?'&#9632; Ocultar':'&#9654; Ver aqu&iacute;';
+}
+async function cargarTour(){
+  const r=await sb.from('tour_lotes').select('*').order('numero',{ascending:true});
+  if(r.error){document.getElementById('tour-kpis').innerHTML='<div class="empty-state"><p>No se pudieron cargar los lotes: '+r.error.message+'</p></div>';return;}
+  tourLotes=r.data||[];
+  document.getElementById('tour-bulk').style.display=puedeEditarTour()?'block':'none';
+  renderTour();
+}
+function nombreProsp(id){const p=id&&allData.find(x=>x.id===id);return p?p.nombre:'';}
+function renderTour(){
+  const L=tourLotes,cnt=e=>L.filter(l=>l.estado===e).length;
+  const disp=L.filter(l=>l.estado==='disponible'),val=disp.reduce((a,l)=>a+(+l.precio||0),0);
+  document.getElementById('tour-kpis').innerHTML=
+    tkpi('Disponibles',cnt('disponible'),'de '+L.length+' lotes','#52B788')+tkpi('Apartados',cnt('apartado'),'con reserva','#E9A23B')+
+    tkpi('Vendidos',cnt('vendido'),Math.round(cnt('vendido')/Math.max(L.length,1)*100)+'% del proyecto','#E08080')+
+    tkpi('Valor disponible',tcompacto(val),disp.filter(l=>!l.precio).length+' sin precio','#F4D06F');
+  document.getElementById('tour-chips').innerHTML=[['todos','Todos'],['disponible','Disponibles'],['apartado','Apartados'],['vendido','Vendidos']]
+    .map(([k,t])=>`<button class="stg ${tourFiltro===k?'on':''}" onclick="tourFiltro='${k}';renderTour()">${t}</button>`).join('');
+  const by=Object.fromEntries(L.map(l=>[l.numero,l]));
+  let polys='';
+  for(const n in TOUR_GEO.lots){
+    const pts=TOUR_GEO.lots[n],l=by[n];if(!l)continue;
+    const cx=pts.reduce((a,q)=>a+q[0],0)/pts.length,cy=pts.reduce((a,q)=>a+q[1],0)/pts.length;
+    const dim=tourFiltro!=='todos'&&l.estado!==tourFiltro;
+    polys+=`<g class="tl-lote" style="opacity:${dim?.22:1}" onclick="abrirLote(${n})"><polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${TOUR_COL[l.estado]}" stroke="#0b130d" stroke-width=".6"/><text x="${cx}" y="${cy+1.6}" text-anchor="middle" font-size="${+l.frente>20?7:5}" fill="#fff" font-weight="700">${n}</text></g>`;
+  }
+  document.getElementById('tour-map').innerHTML=`<svg viewBox="90 75 230 710" xmlns="http://www.w3.org/2000/svg"><polygon points="${TOUR_GEO.per.map(q=>q.join(',')).join(' ')}" fill="#10281a" stroke="#C8960C" stroke-width="1" stroke-dasharray="4 3"/>${polys}</svg>`;
+  const rows=L.filter(l=>tourFiltro==='todos'||l.estado===tourFiltro);
+  document.getElementById('tour-tabla').innerHTML='<thead><tr><th>Lote</th><th>Tipo</th><th>Medidas</th><th>Estado</th><th>Precio</th><th>Comprador</th></tr></thead><tbody>'+
+    rows.map(l=>`<tr onclick="abrirLote(${l.numero})" style="cursor:pointer"><td data-label="Lote"><strong>L-${l.numero}</strong></td><td data-label="Tipo">${l.tipo}</td><td data-label="Medidas">${(+l.frente).toFixed(1)} &times; ${(+l.fondo).toFixed(1)} m</td><td data-label="Estado"><span class="tl-badge" style="background:${TOUR_COL[l.estado]}22;color:${TOUR_COL[l.estado]};border-color:${TOUR_COL[l.estado]}66">${l.estado}</span></td><td data-label="Precio">${l.precio?fmtQ(l.precio):'&mdash;'}</td><td data-label="Comprador">${nombreProsp(l.prospecto_id)||'&mdash;'}</td></tr>`).join('')+'</tbody>';
+}
+function abrirLote(n){
+  const l=tourLotes.find(x=>x.numero===n);if(!l)return;loteSel=l;
+  const ed=puedeEditarTour();
+  document.getElementById('lote-title').textContent='Lote L-'+n+' \u00b7 Tipo '+l.tipo;
+  document.getElementById('lote-info').innerHTML='\u00c1rea '+(+l.area).toFixed(1)+' m\u00b2 ('+(l.area*1.4308).toFixed(0)+' v\u00b2)'+(ed?'':' \u00b7 <em>solo lectura</em>');
+  document.getElementById('lt-estado').value=l.estado;
+  document.getElementById('lt-precio').value=l.precio??'';
+  document.getElementById('lt-frente').value=l.frente;document.getElementById('lt-fondo').value=l.fondo;
+  document.getElementById('lt-nota').value=l.nota||'';
+  document.getElementById('lt-prosp').value=l.prospecto_id?(nombreProsp(l.prospecto_id)+(allData.find(x=>x.id===l.prospecto_id)?.telefono?' \u2014 '+allData.find(x=>x.id===l.prospecto_id).telefono:'')):'';
+  const dl=document.getElementById('lt-prosp-list');
+  if(!dl.dataset.n||dl.dataset.n!=allData.length){dl.innerHTML=allData.map(p=>`<option value="${(p.nombre||'').replace(/"/g,'')} \u2014 ${p.telefono||''}">`).join('');dl.dataset.n=allData.length;}
+  ['lt-estado','lt-precio','lt-frente','lt-fondo','lt-nota','lt-prosp'].forEach(i=>document.getElementById(i).disabled=!ed);
+  document.getElementById('lt-guardar').style.display=ed?'':'none';
+  document.getElementById('modal-lote').classList.add('open');
+}
+function cerrarLote(){document.getElementById('modal-lote').classList.remove('open');}
+async function guardarLote(){
+  const l=loteSel;if(!l)return;
+  const txt=document.getElementById('lt-prosp').value.trim();
+  let pid=null;
+  if(txt){const m=allData.find(p=>(p.nombre+' \u2014 '+(p.telefono||''))===txt)||allData.find(p=>p.nombre===txt||p.telefono===txt);
+    if(!m){toast('No encontr\u00e9 ese prospecto. Elija uno de la lista.','err');return;}pid=m.id;}
+  const est=document.getElementById('lt-estado').value;
+  const pr=document.getElementById('lt-precio').value;
+  const cambios={estado:est,precio:pr===''?null:+pr,frente:+document.getElementById('lt-frente').value,fondo:+document.getElementById('lt-fondo').value,
+    prospecto_id:pid,nota:document.getElementById('lt-nota').value.trim()||null};
+  cambios.area=Math.round(cambios.frente*cambios.fondo*100)/100>0&&(cambios.frente!==+l.frente||cambios.fondo!==+l.fondo)?Math.round(cambios.frente*cambios.fondo*100)/100:+l.area;
+  const r=await sb.from('tour_lotes').update(cambios).eq('numero',l.numero);
+  if(r.error){toast('Error: '+r.error.message,'err');return;}
+  if(est==='vendido'&&pid){const p=allData.find(x=>x.id===pid);
+    if(p&&p.estado!=='Cerrado'&&confirm('\u00bfMarcar tambi\u00e9n a '+p.nombre+' como Cerrado en el CRM?')){
+      await sb.from('prospectos').update({estado:'Cerrado'}).eq('id',pid);
+      await sb.from('historial').insert({prospecto_id:pid,fecha:hoy(),tipo:'Cambio de estado',nota:'Compr\u00f3 el lote L-'+l.numero});
+      await cargarTodos();}}
+  cerrarLote();toast('Lote L-'+l.numero+' actualizado \u2713');await cargarTour();
+}
+function parseRangos(t){const out=new Set();String(t).split(',').forEach(x=>{x=x.trim();if(!x)return;
+  const m=x.match(/^(\d+)\s*-\s*(\d+)$/);if(m){for(let i=+m[1];i<=+m[2];i++)out.add(i);}else if(/^\d+$/.test(x))out.add(+x);});return [...out].filter(n=>n>=1&&n<=56);}
+async function tourBulk(){
+  const ns=parseRangos(document.getElementById('bulk-rng').value);
+  if(!ns.length){toast('Escriba los lotes, ej. 1-4,7,20-24','err');return;}
+  const est=document.getElementById('bulk-est').value,pr=document.getElementById('bulk-precio').value;
+  if(!confirm('Cambiar '+ns.length+' lotes a '+est+(pr?' con precio Q'+(+pr).toLocaleString():'')+'?'))return;
+  const c={estado:est};if(pr!=='')c.precio=+pr;
+  const r=await sb.from('tour_lotes').update(c).in('numero',ns);
+  if(r.error){toast('Error: '+r.error.message,'err');return;}
+  toast(ns.length+' lotes actualizados \u2713');document.getElementById('bulk-rng').value='';await cargarTour();
+}
 function showView(v){
   document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
   document.querySelectorAll('#tab-nav .tab-btn').forEach(el=>el.classList.remove('active'));
   document.getElementById('view-'+v).classList.add('active');
-  const map={dashboard:0,prospectos:1,seguimientos:2,llamar:3,usuarios:4,'proyectos-admin':5};
+  const map={dashboard:0,prospectos:1,seguimientos:2,llamar:3,tour:4,usuarios:5,'proyectos-admin':6};
   document.querySelectorAll('#tab-nav .tab-btn')[map[v]]?.classList.add('active');
   if(v==='dashboard'){renderDashboard();}
   if(v==='prospectos'){renderTabla();}
   if(v==='seguimientos'){renderSeguimientos();ocultarDetalle();}
   if(v==='llamar'){renderLlamar();}
+  if(v==='tour'){cargarTour();}
   if(v==='usuarios')cargarUsuarios();
   if(v==='proyectos-admin')cargarProyectosAdmin();
 }
