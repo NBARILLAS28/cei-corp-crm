@@ -518,6 +518,7 @@ td{padding:9px 10px;font-size:12px;vertical-align:middle;}
       <button class="tab-btn active" onclick="showView('dashboard')">&#9632; Dashboard</button>
       <button class="tab-btn" onclick="showView('prospectos')">&#128101; Prospectos</button>
       <button class="tab-btn" onclick="showView('seguimientos')">&#128222; Seguimientos</button>
+      <button class="tab-btn" onclick="showView('llamar')">&#128293; Llamar hoy</button>
       <button class="tab-btn tab-admin" id="tab-usuarios" style="display:none" onclick="showView('usuarios')">&#9881; Usuarios</button>
       <button class="tab-btn tab-admin" id="tab-proyectos-admin" style="display:none" onclick="showView('proyectos-admin')">&#127968; Proyectos</button>
     </nav>
@@ -535,6 +536,10 @@ td{padding:9px 10px;font-size:12px;vertical-align:middle;}
           <option>Nuevo</option><option>Seguimiento</option><option>Cotizado</option>
           <option>Negociando</option><option>Cerrado</option><option>Perdido</option>
         </select>
+        <select id="df-lista" onchange="aplicarFiltrosDash()">
+          <option value="">Todas las listas</option>
+          <option value="Interesado">Interesados</option><option value="Potencial">Potenciales</option><option value="__sin">Sin lista</option>
+        </select>
         <select id="df-canal" onchange="aplicarFiltrosDash()">
           <option value="">Todos los canales</option>
           <option>WhatsApp</option><option>Llamada</option><option>Facebook</option>
@@ -545,8 +550,8 @@ td{padding:9px 10px;font-size:12px;vertical-align:middle;}
         <select id="df-periodo" onchange="cambiarPeriodo()">
           <option value="todo">Todo</option>
           <option value="semana">Esta semana</option>
+          <option value="mes">Este mes</option>
           <option value="año">Este año</option>
-          <option value="todo">Todo</option>
           <option value="custom">Personalizado</option>
         </select>
         <div id="df-custom-wrap" style="display:none;display:flex;gap:6px;">
@@ -578,6 +583,10 @@ td{padding:9px 10px;font-size:12px;vertical-align:middle;}
           <div id="chart-canales"></div>
         </div>
         <div class="chart-card full">
+          <h3>&#9670; Embudo de conversi&oacute;n</h3>
+          <div id="chart-embudo"></div>
+        </div>
+        <div class="chart-card full">
           <h3>&#9670; Tendencia de Registros</h3>
           <div id="chart-tendencia"></div>
         </div>
@@ -593,21 +602,38 @@ td{padding:9px 10px;font-size:12px;vertical-align:middle;}
     <!-- PROSPECTOS -->
     <div class="view" id="view-prospectos">
       <div class="toolbar">
-        <input type="text" id="buscar" placeholder="&#128269; Buscar..." oninput="renderTabla()">
-        <select id="filtroEstado" onchange="renderTabla()">
+        <input type="text" id="buscar" placeholder="&#128269; Buscar nombre o tel&eacute;fono..." oninput="buscarDeb()">
+        <select id="filtroEstado" onchange="tablaPag=1;renderTabla()">
           <option value="">Todos los estados</option>
           <option>Nuevo</option><option>Seguimiento</option><option>Cotizado</option>
           <option>Negociando</option><option>Cerrado</option><option>Perdido</option>
         </select>
+        <select id="filtroLista" onchange="tablaPag=1;renderTabla()">
+          <option value="">Todas las listas</option>
+          <option value="Interesado">Interesados</option><option value="Potencial">Potenciales</option><option value="__sin">Sin lista</option>
+        </select>
+        <button class="btn btn-outline" onclick="exportarExcelTabla()">&#8659; Excel</button>
+        <button class="btn btn-outline" onclick="document.getElementById('imp-file').click()">&#8657; Importar</button>
+        <input type="file" id="imp-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarArchivo(this)">
         <button class="btn btn-gold" onclick="abrirModal(null)">+ Nuevo Prospecto</button>
+      </div>
+      <div id="bulk-bar" style="display:none;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:9px 12px;background:rgba(200,150,12,.1);border:1px solid rgba(200,150,12,.3);border-radius:6px;">
+        <strong id="bulk-n" style="color:#F4D06F;font-size:12px"></strong>
+        <select id="bulk-campo" onchange="bulkCampoCambio()">
+          <option value="estado">Cambiar estado</option><option value="lista">Cambiar lista</option><option value="origen">Cambiar canal</option>
+        </select>
+        <select id="bulk-valor"></select>
+        <button class="btn btn-gold btn-sm" onclick="aplicarBulk()">Aplicar</button>
+        <button class="btn btn-outline btn-sm" onclick="limpiarSeleccion()">Quitar selecci&oacute;n</button>
       </div>
       <div id="tabla-loader" class="loader"><div class="spinner"></div></div>
       <div class="table-wrap" id="tabla-wrap" style="display:none">
         <table><thead><tr>
-          <th>Nombre</th><th>Tel&eacute;fono</th><th>Lote</th><th>Precio</th>
+          <th style="width:28px"><input type="checkbox" id="chk-all" onchange="selTodosPagina(this.checked)"></th><th>Nombre</th><th>Tel&eacute;fono</th><th>Lista</th><th>Precio</th>
           <th>Estado</th><th>&Uacute;lt. Contacto</th><th>Acciones</th>
         </tr></thead><tbody id="tabla-body"></tbody></table>
       </div>
+      <div id="tabla-pag" style="display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0;flex-wrap:wrap;"></div>
       <div id="tabla-empty" class="empty-state" style="display:none">
         <div class="ei">&#128101;</div><p>Sin prospectos. Presiona <strong>+ Nuevo Prospecto</strong>.</p>
       </div>
@@ -627,6 +653,19 @@ td{padding:9px 10px;font-size:12px;vertical-align:middle;}
           <div class="ei">&#10003;</div><p>&#161;Todo al d&iacute;a!</p>
         </div>
       </div>
+    </div>
+
+    <!-- LLAMAR HOY -->
+    <div class="view" id="view-llamar">
+      <div class="toolbar">
+        <strong style="color:#F4D06F" id="llamar-count"></strong>
+        <select id="llamar-lista" onchange="llamarMax=30;renderLlamar()">
+          <option value="">Todas las listas</option>
+          <option value="Interesado">Interesados</option><option value="Potencial">Potenciales</option><option value="__sin">Sin lista</option>
+        </select>
+      </div>
+      <div class="info-box" style="margin-bottom:12px">Ordenados por prioridad: Negociando, Cotizado, Seguimiento y Nuevo; primero los Interesados y los que llevan m&aacute;s tiempo sin contacto. Al abrir WhatsApp se registra el contacto.</div>
+      <div id="llamar-body"></div>
     </div>
 
     <!-- USUARIOS -->
@@ -688,6 +727,8 @@ td{padding:9px 10px;font-size:12px;vertical-align:middle;}
           <select id="f-estado"><option>Nuevo</option><option>Seguimiento</option><option>Cotizado</option>
             <option>Negociando</option><option>Cerrado</option><option>Perdido</option>
           </select></div>
+        <div class="field"><label>Lista</label>
+          <select id="f-lista"><option value="">Sin lista</option><option value="Interesado">Interesado</option><option value="Potencial">Potencial</option></select></div>
         <div class="field"><label>C&oacute;mo contact&oacute;</label>
           <select id="f-origen"><option>WhatsApp</option><option>Llamada</option><option>Facebook</option>
             <option>TikTok</option><option>Referido</option><option>Visita directa</option><option>Otro</option>
@@ -802,13 +843,14 @@ td{padding:9px 10px;font-size:12px;vertical-align:middle;}
   }
   
   function qb(table){
-    let _url=URL+'/rest/v1/'+table, _filters=[], _sel='*', _ord=null, _lim=null, _sing=false;
+    let _url=URL+'/rest/v1/'+table, _filters=[], _sel='*', _ord=null, _lim=null, _off=null, _sing=false;
     const q={
       select(s='*',opts={}){_sel=s;if(!opts.head){_url=URL+'/rest/v1/'+table+'?select='+s;}else{_url=URL+'/rest/v1/'+table+'?select='+s;} return q;},
       eq(col,val){_filters.push(col+'=eq.'+encodeURIComponent(val));return q;},
       in(col,arr){_filters.push(col+'=in.('+arr.map(v=>encodeURIComponent(v)).join(',')+')');return q;},
       order(col,{ascending:asc=true}={}){_ord=col+'.'+(asc?'asc':'desc');return q;},
       limit(n){_lim=n;return q;},
+      offset(n){_off=n;return q;},
       single(){_sing=true;return q;},
       head(h){return q;},
       async then(res,rej){
@@ -817,6 +859,7 @@ td{padding:9px 10px;font-size:12px;vertical-align:middle;}
           if(_filters.length)u+=(u.includes('?')?'&':'?')+_filters.join('&');
           if(_ord)u+=(u.includes('?')?'&':'?')+'order='+_ord;
           if(_lim)u+=(u.includes('?')?'&':'?')+'limit='+_lim;
+          if(_off)u+=(u.includes('?')?'&':'?')+'offset='+_off;
           const rh={};
           if(_sing)rh['Accept']='application/vnd.pgrst.object+json';
           const r=await fetch(u,{headers:hdrs(rh)});
@@ -1011,9 +1054,13 @@ async function mostrarProyectos(){
   todosProy=proyectos;
   let allProsp=[];
   try{
-    const r2=await fetch('https://axmgqmlochworejkdfxg.supabase.co/rest/v1/prospectos?select=proyecto_id,estado',{headers:H});
-    const d2=await r2.json();
-    allProsp=Array.isArray(d2)?d2:[];
+    for(let off=0;;off+=1000){
+      const r2=await fetch('https://axmgqmlochworejkdfxg.supabase.co/rest/v1/prospectos?select=proyecto_id,estado&order=created_at.asc&limit=1000&offset='+off,{headers:H});
+      const d2=await r2.json();
+      if(!Array.isArray(d2)||!d2.length)break;
+      allProsp=allProsp.concat(d2);
+      if(d2.length<1000)break;
+    }
   }catch(e){allProsp=[];}
   document.getElementById('login-screen').style.display='none';
   document.getElementById('projects-screen').style.display='block';
@@ -1128,19 +1175,28 @@ function volverProyectos(){
 // ── DATA ──────────────────────────────────────────────────────────────────
 async function cargarTodos(){
   if(!proyectoActual)return;
-  const{data}=await sb.from('prospectos').select('*').eq('proyecto_id',proyectoActual.id).order('created_at',{ascending:false});
-  allData=data||[];
+  // Supabase devuelve máximo 1000 filas por consulta: se pagina para traer todos
+  let todos=[],desde=0;
+  while(true){
+    const{data,error}=await sb.from('prospectos').select('*').eq('proyecto_id',proyectoActual.id).order('created_at',{ascending:false}).limit(1000).offset(desde);
+    if(error||!data||!data.length)break;
+    todos=todos.concat(data);
+    if(data.length<1000)break;
+    desde+=1000;
+  }
+  allData=todos;
 }
 
 // ── DASHBOARD ANALÍTICO ───────────────────────────────────────────────────
 let chartEstados=null,chartCanales=null,chartTendencia=null;
-let dashFiltros={estado:'',canal:'',periodo:'todo',fechaIni:'',fechaFin:''};
+let dashFiltros={estado:'',canal:'',lista:'',periodo:'todo',fechaIni:'',fechaFin:''};
 
 function getDatosFiltrados(){
   const ahora=new Date();
   let d=allData.filter(p=>{
     if(dashFiltros.estado&&p.estado!==dashFiltros.estado)return false;
     if(dashFiltros.canal&&p.origen!==dashFiltros.canal)return false;
+    if(dashFiltros.lista==='__sin'){if(p.lista)return false;}else if(dashFiltros.lista&&p.lista!==dashFiltros.lista)return false;
     if(!p.fecha_registro)return true;
     const fr=new Date(p.fecha_registro);
     if(dashFiltros.periodo==='semana'){
@@ -1163,10 +1219,11 @@ function getDatosFiltrados(){
 function aplicarFiltrosDash(){
   dashFiltros.estado=document.getElementById('df-estado').value;
   dashFiltros.canal=document.getElementById('df-canal').value;
+  dashFiltros.lista=document.getElementById('df-lista').value;
   dashFiltros.periodo=document.getElementById('df-periodo').value;
   dashFiltros.fechaIni=document.getElementById('df-fecha-ini').value;
   dashFiltros.fechaFin=document.getElementById('df-fecha-fin').value;
-  const activos=[dashFiltros.estado,dashFiltros.canal].filter(Boolean);
+  const activos=[dashFiltros.estado,dashFiltros.canal,dashFiltros.lista==='__sin'?'Sin lista':dashFiltros.lista].filter(Boolean);
   const badge=document.getElementById('badge-filtro');
   if(activos.length){badge.style.display='inline-block';badge.textContent='Filtrando por: '+activos.join(' + ');}
   else badge.style.display='none';
@@ -1181,8 +1238,8 @@ function cambiarPeriodo(){
 }
 
 function limpiarFiltrosDash(){
-  dashFiltros={estado:'',canal:'',periodo:'mes',fechaIni:'',fechaFin:''};
-  ['df-estado','df-canal'].forEach(id=>document.getElementById(id).value='');
+  dashFiltros={estado:'',canal:'',lista:'',periodo:'todo',fechaIni:'',fechaFin:''};
+  ['df-estado','df-canal','df-lista'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('df-periodo').value='todo';
   document.getElementById('df-fecha-ini').value='';
   document.getElementById('df-fecha-fin').value='';
@@ -1301,25 +1358,49 @@ function fmtFecha(d){
 }
 
 // ── TABLA ─────────────────────────────────────────────────────────────────
-function renderTabla(){
-  const q=document.getElementById('buscar').value.toLowerCase();
+let tablaPag=1;const PAG=100;let seleccion=new Set();let _deb=null;
+function buscarDeb(){clearTimeout(_deb);_deb=setTimeout(()=>{tablaPag=1;renderTabla();},250);}
+function normTel(t){let d=String(t||'').replace(/\D/g,'');if(d.length===11&&d.startsWith('502'))d=d.slice(3);return d;}
+function listaTablaFiltrada(){
+  const q=document.getElementById('buscar').value.toLowerCase().trim();
+  const qd=q.replace(/\D/g,'');
   const est=document.getElementById('filtroEstado').value;
-  let fil=allData.filter(p=>(!q||p.nombre?.toLowerCase().includes(q)||p.telefono?.includes(q))&&(!est||p.estado===est));
+  const lst=document.getElementById('filtroLista').value;
+  return allData.filter(p=>{
+    if(est&&p.estado!==est)return false;
+    if(lst==='__sin'){if(p.lista)return false;}else if(lst&&p.lista!==lst)return false;
+    if(!q)return true;
+    return (p.nombre||'').toLowerCase().includes(q)||(qd&&normTel(p.telefono).includes(qd))||(p.telefono||'').includes(q);
+  });
+}
+function badgeLista(l){
+  if(l==='Interesado')return'<span style="font-size:9px;background:rgba(82,183,136,.15);color:#52B788;border:1px solid rgba(82,183,136,.3);border-radius:10px;padding:2px 8px;">Interesado</span>';
+  if(l==='Potencial')return'<span style="font-size:9px;background:rgba(200,150,12,.15);color:#F4D06F;border:1px solid rgba(200,150,12,.3);border-radius:10px;padding:2px 8px;">Potencial</span>';
+  return'<span style="color:#667">—</span>';
+}
+function renderTabla(){
+  const fil=listaTablaFiltrada();
   document.getElementById('tabla-loader').style.display='none';
   const wrap=document.getElementById('tabla-wrap');const empty=document.getElementById('tabla-empty');
-  if(!fil.length){wrap.style.display='none';empty.style.display='block';return;}
+  const pagEl=document.getElementById('tabla-pag');
+  if(!fil.length){wrap.style.display='none';empty.style.display='block';pagEl.innerHTML='';actualizarBulk();return;}
   empty.style.display='none';wrap.style.display='block';
-  document.getElementById('tabla-body').innerHTML=fil.map(p=>{
+  const paginas=Math.ceil(fil.length/PAG);
+  if(tablaPag>paginas)tablaPag=paginas;
+  const ini=(tablaPag-1)*PAG;
+  const vista=fil.slice(ini,ini+PAG);
+  document.getElementById('tabla-body').innerHTML=vista.map(p=>{
     const d=diasDesde(p.ultimo_contacto);
     const dc=d>7?'color:#E08080':d>3?'color:#C8960C':'color:#52B788';
     const ds=p.ultimo_contacto?(d===0?'Hoy':d===1?'Ayer':`${d}d`):'—';
     return`<tr>
+      <td onclick="event.stopPropagation()"><input type="checkbox" class="chk-row" data-id="${p.id}" ${seleccion.has(p.id)?'checked':''} onchange="selFila('${p.id}',this.checked)"></td>
       <td>
         <strong style="color:#fff;cursor:pointer" onclick="showView('seguimientos');setTimeout(()=>verDetalle('${p.id}'),80)">${p.nombre}</strong>
         ${p.cita_agendada?`<span style="font-size:9px;background:rgba(100,150,255,.15);color:#88AAFF;border:1px solid rgba(100,150,255,.25);border-radius:10px;padding:1px 6px;margin-left:5px;">📅 ${p.cita_fecha?fmtFecha(new Date(p.cita_fecha)):''}</span>`:''}
       </td>
       <td style="color:#A8C4B0">${p.telefono||'—'}</td>
-      <td>${p.lote||'—'}</td>
+      <td>${badgeLista(p.lista)}</td>
       <td style="color:#F4D06F">${fmtQ(p.precio)}</td>
       <td><span class="badge ${BADGE[p.estado]||'b-nuevo'}">${p.estado}</span></td>
       <td style="${dc}">${ds}</td>
@@ -1331,6 +1412,122 @@ function renderTabla(){
         </div>
       </td></tr>`;
   }).join('');
+  pagEl.innerHTML=`<button class="btn btn-outline btn-sm" ${tablaPag<=1?'disabled':''} onclick="tablaPag--;renderTabla()">&#8592; Anterior</button>
+    <span style="font-size:12px;color:var(--sub)">Página ${tablaPag} de ${paginas} &middot; ${fil.length} prospectos</span>
+    <button class="btn btn-outline btn-sm" ${tablaPag>=paginas?'disabled':''} onclick="tablaPag++;renderTabla()">Siguiente &#8594;</button>
+    <button class="btn btn-outline btn-sm" onclick="selTodosFiltro()">Seleccionar los ${fil.length}</button>`;
+  const ca=document.getElementById('chk-all');if(ca)ca.checked=vista.length>0&&vista.every(p=>seleccion.has(p.id));
+  actualizarBulk();
+}
+
+// ── SELECCIÓN MASIVA ──────────────────────────────────────────────────────
+const BULK_OPC={estado:['Nuevo','Seguimiento','Cotizado','Negociando','Cerrado','Perdido'],lista:['Interesado','Potencial'],origen:['WhatsApp','Llamada','Facebook','TikTok','Referido','Visita directa','Otro']};
+function bulkCampoCambio(){
+  const c=document.getElementById('bulk-campo').value;
+  document.getElementById('bulk-valor').innerHTML=BULK_OPC[c].map(v=>`<option>${v}</option>`).join('');
+}
+function actualizarBulk(){
+  const bar=document.getElementById('bulk-bar');if(!bar)return;
+  if(seleccion.size){bar.style.display='flex';document.getElementById('bulk-n').textContent=seleccion.size+' seleccionados';
+    if(!document.getElementById('bulk-valor').options.length)bulkCampoCambio();}
+  else bar.style.display='none';
+}
+function selFila(id,on){if(on)seleccion.add(id);else seleccion.delete(id);actualizarBulk();
+  const ca=document.getElementById('chk-all');if(ca)ca.checked=[...document.querySelectorAll('.chk-row')].every(c=>c.checked);}
+function selTodosPagina(on){document.querySelectorAll('.chk-row').forEach(c=>{c.checked=on;if(on)seleccion.add(c.dataset.id);else seleccion.delete(c.dataset.id);});actualizarBulk();}
+function selTodosFiltro(){listaTablaFiltrada().forEach(p=>seleccion.add(p.id));renderTabla();toast(seleccion.size+' seleccionados');}
+function limpiarSeleccion(){seleccion.clear();renderTabla();}
+async function aplicarBulk(){
+  const campo=document.getElementById('bulk-campo').value,valor=document.getElementById('bulk-valor').value;
+  const ids=[...seleccion];
+  if(!ids.length)return;
+  if(!confirm(`¿Cambiar ${campo} a "${valor}" en ${ids.length} prospectos?`))return;
+  toast('Actualizando…');
+  let fallo=null;
+  for(let i=0;i<ids.length;i+=40){
+    const obj={};obj[campo]=valor;
+    const r=await sb.from('prospectos').update(obj).in('id',ids.slice(i,i+40));
+    if(r.error){fallo=r.error.message;break;}
+  }
+  if(fallo){toast('Error: '+fallo,'err');return;}
+  seleccion.clear();await cargarTodos();renderTabla();renderDashboard();
+  toast('Actualizados '+ids.length+' ✓');
+}
+
+// ── IMPORTAR DESDE EXCEL / CSV ────────────────────────────────────────────
+async function importarArchivo(inp){
+  const f=inp.files[0];inp.value='';
+  if(!f)return;
+  if(!(await cargarXLSX())){toast('No se pudo cargar el lector de Excel. Revisa tu conexión.','err');return;}
+  let filas;
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    filas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  }catch(e){toast('No se pudo leer el archivo','err');return;}
+  if(!filas.length){toast('El archivo está vacío','err');return;}
+  const clave=(o,re)=>{const k=Object.keys(o).find(x=>re.test(x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')));return k;};
+  const k0=filas[0];
+  const kNom=clave(k0,/nombre|name|cliente/),kTel=clave(k0,/tel|cel|phone|whats|numero/),kLis=clave(k0,/lista/),kPre=clave(k0,/precio|price/),kNot=clave(k0,/nota/);
+  if(!kTel){toast('No encontré una columna de teléfono (ej. "Teléfono")','err');return;}
+  const existentes=new Set(allData.map(p=>normTel(p.telefono)).filter(Boolean));
+  const vistos=new Set();let dup=0,sinTel=0;const nuevos=[];
+  filas.forEach(r=>{
+    const tel=normTel(r[kTel]);
+    if(!tel||tel.length<8){sinTel++;return;}
+    if(existentes.has(tel)||vistos.has(tel)){dup++;return;}
+    vistos.add(tel);nuevos.push({r,tel});
+  });
+  if(!nuevos.length){alert(`No hay prospectos nuevos.\nDuplicados: ${dup}\nSin teléfono válido: ${sinTel}`);return;}
+  let precioDef=prompt(`Se importarán ${nuevos.length} prospectos nuevos (duplicados omitidos: ${dup}, sin teléfono: ${sinTel}).\n\nPrecio por defecto (déjalo vacío si no aplica):`,'');
+  if(precioDef===null)return;
+  let listaDef=prompt('Lista para los importados: escribe Interesado, Potencial o déjalo vacío:','Potencial');
+  if(listaDef===null)return;
+  listaDef=/^i/i.test(listaDef.trim())?'Interesado':/^p/i.test(listaDef.trim())?'Potencial':null;
+  let nCli=0;allData.forEach(p=>{const m=/^Cliente (\d+)$/.exec(p.nombre||'');if(m)nCli=Math.max(nCli,+m[1]);});
+  const filasIns=nuevos.map(({r,tel})=>{
+    let nom=kNom?String(r[kNom]).trim():'';if(!nom||/^[0-9+ ]+$/.test(nom))nom='Cliente '+(++nCli);
+    let lis=kLis?String(r[kLis]).trim():'';lis=/^i/i.test(lis)?'Interesado':/^p/i.test(lis)?'Potencial':listaDef;
+    const pre=kPre&&r[kPre]!==''?Number(String(r[kPre]).replace(/[^0-9.]/g,'')):(precioDef?Number(precioDef):null);
+    return{nombre:nom,telefono:tel,precio:pre||null,lista:lis,notas:kNot?String(r[kNot]):null,proyecto_id:proyectoActual.id,fecha_registro:hoy(),ultimo_contacto:hoy()};
+  });
+  toast('Importando…');
+  for(let i=0;i<filasIns.length;i+=100){
+    const r=await sb.from('prospectos').insert(filasIns.slice(i,i+100));
+    if(r.error){toast('Error al importar: '+r.error.message,'err');await cargarTodos();renderTabla();return;}
+  }
+  await cargarTodos();renderTabla();renderDashboard();
+  alert(`Importación lista ✓\nNuevos: ${filasIns.length}\nDuplicados omitidos: ${dup}\nSin teléfono: ${sinTel}`);
+}
+
+// ── LLAMAR HOY ────────────────────────────────────────────────────────────
+let llamarMax=30;
+function renderLlamar(){
+  const lst=document.getElementById('llamar-lista')?.value||'';
+  let d=allData.filter(p=>p.estado!=='Cerrado'&&p.estado!=='Perdido'&&p.telefono);
+  if(lst==='__sin')d=d.filter(p=>!p.lista);else if(lst)d=d.filter(p=>p.lista===lst);
+  const pri={Negociando:0,Cotizado:1,Seguimiento:2,Nuevo:3};
+  d=d.filter(p=>p.ultimo_contacto?diasDesde(p.ultimo_contacto)>=3:true)
+    .sort((a,b)=>(pri[a.estado]??4)-(pri[b.estado]??4)||(a.lista==='Interesado'?0:1)-(b.lista==='Interesado'?0:1)||diasDesde(b.ultimo_contacto)-diasDesde(a.ultimo_contacto));
+  const el=document.getElementById('llamar-body');
+  document.getElementById('llamar-count').textContent=d.length+' prospectos por contactar';
+  if(!d.length){el.innerHTML='<div class="empty-state"><div class="ei">&#10003;</div><p>¡Todo al día!</p></div>';return;}
+  el.innerHTML='<div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Tel&eacute;fono</th><th>Lista</th><th>Estado</th><th>Sin contacto</th><th>Acciones</th></tr></thead><tbody>'+
+    d.slice(0,llamarMax).map(p=>{
+      const dd=diasDesde(p.ultimo_contacto);
+      return`<tr><td><strong style="color:#fff">${p.nombre}</strong></td><td style="color:#A8C4B0">${p.telefono}</td><td>${badgeLista(p.lista)}</td>
+      <td><span class="badge ${BADGE[p.estado]||'b-nuevo'}">${p.estado}</span></td>
+      <td style="color:${dd>7?'#E08080':'#C8960C'}">${p.ultimo_contacto?dd+' días':'Nunca'}</td>
+      <td><div style="display:flex;gap:4px;flex-wrap:wrap">
+        <button class="btn btn-wa btn-sm" onclick="abrirWA('${p.id}').then(renderLlamar)">WA</button>
+        <button class="btn btn-outline btn-sm" onclick="marcarRapido('${p.id}')">&#10003; Contactado</button>
+        <button class="btn btn-outline btn-sm" onclick="showView('seguimientos');setTimeout(()=>verDetalle('${p.id}'),80)">Ver</button>
+      </div></td></tr>`;}).join('')+'</tbody></table></div>'+
+    (d.length>llamarMax?`<div style="text-align:center;margin:14px"><button class="btn btn-outline" onclick="llamarMax+=30;renderLlamar()">Ver 30 más (${d.length-llamarMax} restantes)</button></div>`:'');
+}
+async function marcarRapido(id){
+  await sb.from('historial').insert({prospecto_id:id,fecha:hoy(),tipo:'Contacto',nota:'Contacto registrado.'});
+  await sb.from('prospectos').update({ultimo_contacto:hoy()}).eq('id',id);
+  await cargarTodos();renderLlamar();toast('Contacto marcado ✓');
 }
 
 // ── SEGUIMIENTOS ──────────────────────────────────────────────────────────
@@ -1511,19 +1708,22 @@ async function guardarCita(id){
 }
 
 function genMsgWA(p){
-  const nom=(p.nombre||'').split(' ')[0]||'estimado(a)';
+  const nom=(p.nombre||'').split(' ')[0];
+  const saludo=(nom&&!/^Cliente$/i.test(nom))?('Hola '+nom+', buenos días 👋'):'Hola, buenos días 👋';
   const proy=proyectoActual?proyectoActual.nombre:'nuestro proyecto';
-  return`Hola ${nom}, buenos días 👋
-
-Le escribo de parte de *Nery Barillas* — *CEI Corporation*.
-
-Hace unos días conversamos sobre nuestro proyecto *${proy}*. Quería darle seguimiento sobre su consulta.${p.precio?`
-💰 Precio: ${fmtQ(p.precio)}`:''}
-
-🏡 Urbanización completa: ✅ Agua ✅ Luz ✅ Calles ✅ Garita ✅ Drenajes ✅ Muro
-
-Con gusto le envío cotización y coordino una visita 🤝
-¿Le parece si conversamos?`;
+  const firma='\n\nLe escribe *Nery Barillas* — *CEI Corporation*.';
+  const precio=p.precio?('\n💰 Precio: '+fmtQ(p.precio)):'';
+  const serv='\n\n🏡 Urbanización completa: ✅ Agua ✅ Luz ✅ Calles ✅ Garita ✅ Drenajes ✅ Muro';
+  switch(p.estado){
+    case 'Cotizado':
+      return saludo+firma+'\n\nLe di seguimiento a la cotización que le compartí del proyecto *'+proy+'*.'+precio+'\n\n¿Pudo revisarla? Con gusto resuelvo sus dudas y le explico las formas de pago 🤝';
+    case 'Negociando':
+      return saludo+firma+'\n\nQuería saber cómo va su decisión sobre su lote en *'+proy+'*.'+precio+'\n\nPodemos coordinar una visita o apartar su lote esta semana. ¿Qué día le queda bien? 📅';
+    case 'Seguimiento':
+      return saludo+firma+'\n\nHace unos días conversamos sobre *'+proy+'*. Quería darle seguimiento a su consulta.'+precio+serv+'\n\n¿Le parece si coordinamos una visita al terreno? 🤝';
+    default:
+      return saludo+firma+'\n\nVi que le interesó nuestro proyecto *'+proy+'* y con gusto le doy información.'+precio+serv+'\n\n¿Le envío la cotización y los lotes disponibles? 📲';
+  }
 }
 
 async function abrirWA(id){
@@ -1549,6 +1749,7 @@ function abrirModal(id){
     document.getElementById('f-plazo').value=p.plazo||'';
     document.getElementById('f-estado').value=p.estado||'Nuevo';
     document.getElementById('f-origen').value=p.origen||'WhatsApp';
+    document.getElementById('f-lista').value=p.lista||'';
     document.getElementById('f-nota').value='';
   }else{
     document.getElementById('modal-title').textContent='Nuevo Prospecto';
@@ -1558,6 +1759,7 @@ function abrirModal(id){
     document.getElementById('f-plazo').value='';
     document.getElementById('f-estado').value='Nuevo';
     document.getElementById('f-origen').value='WhatsApp';
+    document.getElementById('f-lista').value='';
   }
 }
 function cerrarModal(){document.getElementById('modal-overlay').classList.remove('open');}
@@ -1572,7 +1774,11 @@ async function guardarProspecto(){
     lote:document.getElementById('f-lote').value,precio:document.getElementById('f-precio').value||null,
     enganche:document.getElementById('f-enganche').value||null,plazo:document.getElementById('f-plazo').value,
     estado:document.getElementById('f-estado').value,origen:document.getElementById('f-origen').value,
+    lista:document.getElementById('f-lista').value||null,
     proyecto_id:proyectoActual?.id};
+  const telN=normTel(campos.telefono);
+  if(telN){const dupP=allData.find(x=>x.id!==editId&&normTel(x.telefono)===telN);
+    if(dupP&&!confirm('Ya existe un prospecto con ese teléfono: '+dupP.nombre+'.\n¿Guardar de todos modos?')){btn.disabled=false;btn.textContent='✓ Guardar';return;}}
   let err,data;
   try{
     if(editId){
@@ -1757,6 +1963,87 @@ async function guardarProyecto(){
   cerrarModalProyecto();cargarProyectosAdmin();btn.disabled=false;
 }
 
+// ── EXPORTAR ──────────────────────────────────────────────────────────────
+async function cargarXLSX(){
+  if(window.XLSX)return true;
+  await new Promise(r=>{
+    const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload=r;s.onerror=r;document.head.appendChild(s);
+  });
+  return !!window.XLSX;
+}
+function filasExport(lista){
+  return lista.map(p=>({
+    'Nombre':p.nombre||'','Teléfono':p.telefono||'','Lote':p.lote||'','Precio':p.precio?Number(p.precio):'',
+    'Enganche':p.enganche||'','Plazo':p.plazo||'','Estado':p.estado||'','Lista':p.lista||'','Canal':p.origen||'',
+    'Fecha registro':p.fecha_registro?String(p.fecha_registro).slice(0,10):'',
+    'Último contacto':p.ultimo_contacto?String(p.ultimo_contacto).slice(0,10):'',
+    'Cita agendada':p.cita_agendada?'Sí':'No','Fecha cita':p.cita_fecha?String(p.cita_fecha).slice(0,16).replace('T',' '):'',
+    'Estado cita':p.cita_agendada?(p.cita_estado||''):'','Notas':p.notas||''
+  }));
+}
+function descargarCSV(filas,nombre){
+  if(!filas.length)return;
+  const cols=Object.keys(filas[0]);
+  const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='\ufeff'+[cols.map(esc).join(',')].concat(filas.map(f=>cols.map(c=>esc(f[c])).join(','))).join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=nombre+'.csv';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+async function exportarLista(lista,nombreBase){
+  if(!lista||!lista.length){toast('No hay prospectos para exportar','err');return;}
+  const filas=filasExport(lista);
+  const fecha=hoy();
+  const nombre=(nombreBase||'prospectos')+'_'+fecha;
+  toast('Generando archivo…');
+  const ok=await cargarXLSX();
+  if(!ok){descargarCSV(filas,nombre);toast('Excel no disponible: se descargó en CSV (ábrelo con Excel)','ok');return;}
+  try{
+    const wb=XLSX.utils.book_new();
+    const ws=XLSX.utils.json_to_sheet(filas);
+    ws['!cols']=[28,14,12,12,12,10,14,12,14,14,14,12,18,12,50].map(w=>({wch:w}));
+    ws['!autofilter']={ref:ws['!ref']};
+    XLSX.utils.book_append_sheet(wb,ws,'Prospectos');
+    const est={};lista.forEach(p=>{est[p.estado]=(est[p.estado]||0)+1;});
+    const res=[['Resumen','Cantidad'],['Total prospectos',lista.length]].concat(Object.entries(est));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(res),'Resumen');
+    XLSX.writeFile(wb,nombre+'.xlsx');
+    toast('Excel descargado ✓ ('+lista.length+' prospectos)');
+  }catch(e){descargarCSV(filas,nombre);toast('Se descargó en CSV (ábrelo con Excel)','ok');}
+}
+function exportarExcelDash(){exportarLista(getDatosFiltrados(),'dashboard_prospectos');}
+function exportarPDFDash(){window.print();}
+function exportarExcelTabla(){exportarLista(listaTablaFiltrada(),'prospectos');}
+
+// ── EMBUDO DE CONVERSIÓN ──────────────────────────────────────────────────
+function renderEmbudo(data){
+  const el=document.getElementById('chart-embudo');if(!el)return;
+  const etapas=['Nuevo','Seguimiento','Cotizado','Negociando','Cerrado'];
+  const orden={Nuevo:0,Seguimiento:1,Cotizado:2,Negociando:3,Cerrado:4};
+  const total=data.length||1;
+  const alcanzo=etapas.map(e=>data.filter(p=>p.estado!=='Perdido'&&orden[p.estado]>=orden[e]).length);
+  const cols=['#52B788','#74C69D','#F4D06F','#E9A23B','#1A9E6E'];
+  let h='';
+  etapas.forEach((e,i)=>{
+    const n=alcanzo[i];const w=Math.max(4,Math.round(n/total*100));
+    const prev=i?alcanzo[i-1]:null;
+    const conv=prev?Math.round(n/Math.max(prev,1)*100)+'% de la etapa anterior':Math.round(n/total*100)+'% del total';
+    h+='<div style="display:flex;align-items:center;gap:10px;margin:7px 0"><div style="width:96px;font-size:11px;color:var(--sub)">'+e+'</div>'
+      +'<div style="flex:1;background:rgba(255,255,255,.05);border-radius:4px"><div style="width:'+w+'%;background:'+cols[i]+';color:#06240f;font-weight:700;font-size:11px;padding:5px 8px;border-radius:4px;white-space:nowrap">'+n+'</div></div>'
+      +'<div style="width:190px;font-size:10px;color:var(--sub)">'+conv+'</div></div>';
+  });
+  const per=data.filter(p=>p.estado==='Perdido').length;
+  const cer=data.filter(p=>p.estado==='Cerrado');
+  const dias=cer.filter(p=>p.fecha_registro&&p.ultimo_contacto).map(p=>Math.max(0,Math.round((new Date(p.ultimo_contacto)-new Date(p.fecha_registro))/864e5)));
+  const prom=dias.length?Math.round(dias.reduce((a,b)=>a+b,0)/dias.length):null;
+  h+='<div style="margin-top:10px;font-size:11px;color:var(--sub)">Perdidos: <strong style="color:#E08080">'+per+'</strong> &middot; Cierres: <strong style="color:#52B788">'+cer.length+'</strong> ('+(Math.round(cer.length/total*1000)/10)+'% del total)'+(prom!==null?' &middot; Tiempo promedio al cierre: <strong>'+prom+' días</strong>':'')+'</div>';
+  el.innerHTML=h;
+}
+(function(){const _rd=renderDashboard;renderDashboard=function(){_rd();try{renderEmbudo(getDatosFiltrados());}catch(e){}};})();
+
 // ── VISTAS ────────────────────────────────────────────────────────────────
 let libsLoaded=false;
 function cargarLibs(){
@@ -1777,11 +2064,12 @@ function showView(v){
   document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(el=>el.classList.remove('active'));
   document.getElementById('view-'+v).classList.add('active');
-  const map={dashboard:0,prospectos:1,seguimientos:2,usuarios:3,'proyectos-admin':4};
+  const map={dashboard:0,prospectos:1,seguimientos:2,llamar:3,usuarios:4,'proyectos-admin':5};
   document.querySelectorAll('.tab-btn')[map[v]]?.classList.add('active');
   if(v==='dashboard'){renderDashboard();}
   if(v==='prospectos'){renderTabla();}
   if(v==='seguimientos'){renderSeguimientos();ocultarDetalle();}
+  if(v==='llamar'){renderLlamar();}
   if(v==='usuarios')cargarUsuarios();
   if(v==='proyectos-admin')cargarProyectosAdmin();
 }
